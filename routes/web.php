@@ -8,6 +8,10 @@ use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\HomeController;
 use Illuminate\Support\Facades\Route;
 
+// Only numeric IDs reach the database: PostgreSQL raises an SQL error (HTTP 500) when a
+// non-numeric string is compared with a bigint column; this returns a clean 404 instead.
+Route::pattern('announcement', '[0-9]+');
+
 Route::get('/', HomeController::class)->name('home');
 Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
 Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');

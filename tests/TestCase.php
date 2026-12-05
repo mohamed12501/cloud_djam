@@ -21,12 +21,15 @@ abstract class TestCase extends BaseTestCase
         // "config:cache" could otherwise make tests hit the development database).
         $connection = $app['config']->get('database.default');
         $database = $app['config']->get("database.connections.{$connection}.database");
+        $host = $app['config']->get("database.connections.{$connection}.host");
 
-        if ($app->configurationIsCached() || $database !== self::TEST_DATABASE) {
+        if ($app->configurationIsCached() || $database !== self::TEST_DATABASE
+            || ! in_array($host, ['127.0.0.1', 'localhost'], true)) {
             throw new RuntimeException(sprintf(
-                'Refusing to run tests: expected database "%s" but got "%s" (config cached: %s). Run "php artisan config:clear".',
+                'Refusing to run tests: expected local database "%s" but got "%s" on host "%s" (config cached: %s). Run "php artisan config:clear".',
                 self::TEST_DATABASE,
                 $database,
+                $host,
                 $app->configurationIsCached() ? 'yes' : 'no',
             ));
         }

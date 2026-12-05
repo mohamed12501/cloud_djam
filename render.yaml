@@ -21,12 +21,15 @@ services:
         value: stderr
       - key: LOG_LEVEL
         value: warning
+      # Supabase (PostgreSQL). The image also ships pdo_mysql, so "mysql" works for a MySQL provider.
       - key: DB_CONNECTION
-        value: mysql
+        value: pgsql
       - key: DB_HOST
         sync: false
       - key: DB_PORT
-        value: "3306"
+        value: "5432"
+      - key: DB_SSLMODE
+        value: require
       - key: DB_DATABASE
         sync: false
       - key: DB_USERNAME

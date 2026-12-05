@@ -25,11 +25,15 @@
         <env name="CACHE_STORE" value="array" force="true"/>
         <!--
             Tests run against a SEPARATE MySQL database (djam_test), never the development
-            database (djam). force="true" overrides any value from .env. The host, port and
-            credentials are taken from .env. tests/TestCase.php aborts if this is ever bypassed.
+            database or any remote/production database. force="true" overrides .env completely
+            (local XAMPP MySQL: root, empty password). tests/TestCase.php aborts if bypassed.
         -->
         <env name="DB_CONNECTION" value="mysql" force="true"/>
+        <env name="DB_HOST" value="127.0.0.1" force="true"/>
+        <env name="DB_PORT" value="3306" force="true"/>
         <env name="DB_DATABASE" value="djam_test" force="true"/>
+        <env name="DB_USERNAME" value="root" force="true"/>
+        <env name="DB_PASSWORD" value="" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -42,12 +42,14 @@ RUN apk add --no-cache \
         gettext \
         nginx \
         icu-libs \
-    && apk add --no-cache --virtual .build-deps icu-dev \
+        libpq \
+    && apk add --no-cache --virtual .build-deps icu-dev postgresql-dev \
     && docker-php-ext-install -j"$(nproc)" \
         bcmath \
         intl \
         opcache \
         pdo_mysql \
+        pdo_pgsql \
     && apk del .build-deps \
     && rm -rf /var/cache/apk/*
 
