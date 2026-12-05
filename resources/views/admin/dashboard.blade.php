@@ -6,13 +6,14 @@
     <div class="mb-8">
         <p class="text-sm font-semibold uppercase tracking-wider text-blue-600">Overview</p>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight text-navy-900">Dashboard</h1>
-        <p class="mt-2 text-sm text-slate-600">Manage university announcements and monitor key content statistics.</p>
+        <p class="mt-2 text-sm text-slate-600">Manage university announcements and departments. All figures are counted live from the database.</p>
     </div>
 
     <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <p class="text-sm text-slate-500">Total Departments</p>
             <p class="mt-2 text-3xl font-semibold text-navy-900">{{ $totalDepartments }}</p>
+            <a href="{{ route('admin.departments.index') }}" class="mt-1 inline-block text-xs font-medium text-blue-600 hover:text-navy-900">Manage departments &rarr;</a>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <p class="text-sm text-slate-500">Total Announcements</p>
@@ -21,6 +22,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <p class="text-sm text-slate-500">Published</p>
             <p class="mt-2 text-3xl font-semibold text-emerald-700">{{ $publishedAnnouncements }}</p>
+            <p class="mt-1 text-xs text-slate-500">Visible on the public website{{ $scheduledAnnouncements > 0 ? ' · '.$scheduledAnnouncements.' scheduled' : '' }}</p>
         </div>
         <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
             <p class="text-sm text-slate-500">Drafts</p>

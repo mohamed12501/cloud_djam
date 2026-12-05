@@ -49,7 +49,8 @@ class AdminAnnouncementTest extends TestCase
         $this->assertSame(Department::count(), $data);
         $this->assertSame(4, $data);
         $this->assertSame(6, $response->viewData('totalAnnouncements'));
-        $this->assertSame(4, $response->viewData('publishedAnnouncements'));
+        $this->assertSame(3, $response->viewData('publishedAnnouncements'));
+        $this->assertSame(1, $response->viewData('scheduledAnnouncements'));
         $this->assertSame(2, $response->viewData('draftAnnouncements'));
         $this->assertCount(5, $response->viewData('recentAnnouncements'));
         $response->assertSee('Test Admin')->assertSee('Scheduled');

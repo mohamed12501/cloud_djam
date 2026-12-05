@@ -157,3 +157,91 @@ Modified: `composer.json`, `composer.lock` (hash only), `Dockerfile`, `docker/st
 Added: `config/djam.php`, `docker/php.ini`, `resources/views/errors/404.blade.php`, `resources/views/admin/announcements/_status.blade.php`, `database/factories/{Department,Announcement}Factory.php`, `tests/Feature/{PublicPages,AdminAuth,AdminAnnouncement,DatabaseIntegrity}Test.php`, `tests/Unit/AnnouncementModelTest.php`, `tests/e2e/run.mjs`, `FINAL_AUDIT_REPORT.md`.
 
 Removed: `render.toml` (unused duplicate, backup kept outside the project), `tests/Feature/ExampleTest.php`, `tests/Unit/ExampleTest.php`.
+
+---
+
+# Addendum: departments, statistics and functional checklist (2026-12-05)
+
+Local only: no production connection, no deployment, no commit or push. All local commands ran with process-level overrides pointing at local MariaDB `djam`, because the current `.env` points at the production Supabase database. Laravel and PHP versions are unchanged.
+
+## 1. What was static, what was implemented
+
+| Area | Before | Now |
+|---|---|---|
+| Departments (public) | Database-driven list only; no detail page | List + **new detail page** `/departments/{id}` (description, published announcements, pagination, empty state). Cards and announcement badges link to it |
+| Department admin | **None.** Departments could only change through the seeder | Full CRUD at `/admin/departments` (`Admin\DepartmentController`, 4 views, nav links on desktop and mobile) |
+| Validation | n/a | Name required, 2–255, whitespace collapsed, unique **case-insensitively on MySQL and PostgreSQL**. Description required, ≤ 5,000. Slug generated, not mass-assignable |
+| Delete safety | FK `ON DELETE SET NULL` would silently relabel announcements "General" | Delete **refused** while the department has announcements (disabled button + server-side check + error flash). Deletion works once they are reassigned or deleted |
+| DB constraint | Index on `name` only | Additive migration `2026_12_05_000005` adds a unique index on `departments.name` (skipped with a log warning if duplicates exist, so a deploy never fails) |
+| Seeders | `firstOrCreate`: **re-created deleted departments and announcements on every run** | Sample seeders run **only on an empty table**. Admin edits and deletions are never undone |
+| Homepage stats | Department count dynamic (was hard-coded "6" originally). **"Community: Open"** was an invented value | Both cards are Eloquent counts: departments, and publicly visible announcements |
+| Dashboard stats | Counts dynamic, but "Published" included **scheduled (future)** announcements, so it disagreed with the public site | Published = `published()` scope (public now), plus a scheduled count, plus drafts (`draft()` scope). published + scheduled + drafts = total |
+| Authorization | n/a | All department routes are behind `auth`. The app has a single role (every user is an admin) |
+| Numeric route IDs | announcements only | `{department}` restricted to digits too (avoids PostgreSQL 500s) |
+
+## 2. Tests
+
+**PHPUnit: 103 passed, 0 failed, 0 skipped (442 assertions)**, on isolated MySQL `djam_test`. `phpunit.xml` now forces local host, port, user, password and `APP_URL`, and the guard refuses non-local hosts. New since the first report:
+
+- `tests/Feature/AdminDepartmentTest.php` (22): guest blocking, list counts, create (whitespace normalisation), public pages and announcement form reflect a new department, 7 invalid payloads, case-insensitive duplicates, edit reflected on public pages and announcements, slug stability, rename collision, delete empty, delete refused with announcements (UI + server), delete after reassigning, 404s, mass assignment, escaping.
+- `tests/Feature/StatisticsTest.php` (6): dashboard = direct DB counts, rendered numbers, live update across create/edit/delete, homepage counts, no "Open", public counts exclude scheduled and drafts.
+- `PublicPagesTest` (+3): department detail content and empty state, announcement → department link.
+- `DatabaseIntegrityTest` (+2): seeders don't re-create deleted records, DB-level unique name.
+
+**Browser** (Playwright-core + Edge, local server on local MySQL): `tests/e2e/departments.mjs` **44/44**, and the original `tests/e2e/run.mjs` **49/49** (its only logged issues are the 3 intentional 404 checks). Every test record was deleted afterwards. Local counts were 6 departments / 8 announcements / 1 user before and after.
+
+Found and fixed during this work:
+- a crash (`Array to string conversion`) when `name[]` was posted as an array;
+- duplicate names differing only in case would have passed on PostgreSQL;
+- a CSRF test artefact: a same-origin `fetch()` created a "Forged" department, because Laravel 13 trusts `Sec-Fetch-Site: same-origin`, which is intended behaviour. The test now simulates real cross-site attacks (419), and the stray row was removed.
+
+## 3. Functional checklist (40 items)
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 1.1 | Homepage loads without errors | PASS | browser desktop + mobile, feature tests |
+| 1.2 | All departments displayed from DB | PASS | browser (6 from MySQL), create/delete reflected |
+| 1.3 | Department detail pages correct | PASS | new page. Browser + `PublicPagesTest` |
+| 1.4 | Announcements displayed correctly | PASS | browser order/visibility, tests |
+| 1.5 | Announcement detail shows full content | PASS | browser + tests |
+| 1.6 | Empty states | PASS | feature tests (home, departments, announcements, department detail) |
+| 1.7 | Navigation links and pagination | PASS | browser link crawl + nav. Pagination feature tests |
+| 2.1 | Valid login | PASS | browser + tests |
+| 2.2 | Invalid credentials rejected | PASS | browser + tests |
+| 2.3 | Logout | PASS | browser + tests |
+| 2.4 | Guests cannot reach dashboard | PASS | browser direct URL + tests |
+| 2.5 | Visitors cannot reach admin CRUD directly | PASS | tests for every verb on announcements and departments, browser after logout |
+| 3.1 | Create department | PASS | browser + tests |
+| 3.2 | Edit department | PASS | browser + tests |
+| 3.3 | Delete department safely | PASS | refused with announcements (UI + forced request), deleted when empty |
+| 3.4 | Validation (empty / duplicate) | PASS | browser (empty, case-different duplicate, too long) + 7-case data provider |
+| 3.5 | Changes appear on public pages immediately | PASS | browser create/rename/delete → list, detail, homepage count |
+| 3.6 | Seeder does not overwrite admin changes | PASS | tests + live run on local DB ("already exist, skipping") |
+| 4.1 | Create announcement | PASS | browser + tests |
+| 4.2 | Edit announcement | PASS | browser + tests |
+| 4.3 | Delete announcement | PASS | browser + tests |
+| 4.4 | Required fields / invalid dates rejected | PASS | browser (empty, 2045 date, 20k chars) + data providers |
+| 4.5 | Correct department association | PASS | browser (department page lists it, detail links back) + tests |
+| 4.6 | Public pages reflect changes | PASS | browser + tests |
+| 5.1 | Department count = DB | PASS | browser (dashboard vs DB) + `StatisticsTest` |
+| 5.2 | Announcement count = DB | PASS | same |
+| 5.3 | Other stats dynamic | PASS | published / scheduled / drafts / homepage cards from scopes |
+| 5.4 | Stats update after create/delete | PASS | browser (+1 then back to baseline) + `StatisticsTest` |
+| 6.1 | CSRF | PASS | live server: cross-site POST without token → 419, with forged token while logged in → 419 |
+| 6.2 | Server-side validation | PASS | HTML5 attributes removed in browser; server errors shown |
+| 6.3 | Unauthorized users cannot modify | PASS | tests: guest POST/PUT/DELETE leave DB unchanged |
+| 6.4 | Long/invalid content → validation, not crash | PASS | 20k-char content, 6k description, array name: no 5xx |
+| 6.5 | No broken relationships on delete | PASS | department delete refused while referenced. FK `SET NULL` as backstop (tested) |
+| 6.6 | No important errors in Laravel logs | PASS | no new log entries during both browser runs. The single earlier ERROR was the array-name bug above (fixed) |
+| 7.1 | Homepage desktop + mobile | PASS | browser 1366 px / 375 px |
+| 7.2 | Department pages on mobile | PASS | list + detail at 375 px |
+| 7.3 | Announcement pages on mobile | PASS | list + detail at 375 px |
+| 7.4 | Admin dashboard on mobile | PASS | 375 px |
+| 7.5 | Admin forms and tables fit | PASS | both forms + both tables. Every input inside the viewport |
+| 7.6 | No horizontal scrolling | PASS | `scrollWidth ≤ innerWidth` on 10 pages at 375 px |
+
+## 4. Remaining notes
+
+- The current `.env` is configured for **production (Supabase)**. Running the app locally with it would use the live database. Restore local values (see README §7.2) or use process overrides as was done here.
+- The new migration has not run on Supabase yet. It runs automatically on the next deploy (`migrate --force` in `start.sh`) and is additive.
+- Nothing was committed or pushed.

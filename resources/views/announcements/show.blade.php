@@ -8,7 +8,11 @@
         <div class="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
             <a href="{{ route('announcements.index') }}" class="inline-flex items-center text-sm font-medium text-blue-200 hover:text-white">&larr; Back to announcements</a>
             <div class="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate-300">
-                <span class="rounded-full bg-white/10 px-3 py-1 font-medium text-white">{{ $announcement->department?->name ?? 'General' }}</span>
+                @if ($announcement->department)
+                    <a href="{{ route('departments.show', $announcement->department) }}" class="rounded-full bg-white/10 px-3 py-1 font-medium text-white hover:bg-white/20">{{ $announcement->department->name }}</a>
+                @else
+                    <span class="rounded-full bg-white/10 px-3 py-1 font-medium text-white">General</span>
+                @endif
                 <span>Published {{ $announcement->published_at?->format('F j, Y') }}</span>
             </div>
             <h1 class="mt-5 text-3xl font-semibold tracking-tight sm:text-4xl">{{ $announcement->title }}</h1>

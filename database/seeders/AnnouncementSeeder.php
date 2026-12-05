@@ -8,8 +8,18 @@ use Illuminate\Database\Seeder;
 
 class AnnouncementSeeder extends Seeder
 {
+    /**
+     * Initial sample data only. Runs only while the announcements table is empty, so it never
+     * overwrites administrator edits or re-creates announcements an administrator deleted.
+     */
     public function run(): void
     {
+        if (Announcement::query()->exists()) {
+            $this->command?->info('Announcements already exist. Skipping sample announcements.');
+
+            return;
+        }
+
         $departments = Department::all()->keyBy('slug');
 
         $announcements = [

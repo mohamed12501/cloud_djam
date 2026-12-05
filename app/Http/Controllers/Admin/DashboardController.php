@@ -14,8 +14,10 @@ class DashboardController extends Controller
         return view('admin.dashboard', [
             'totalDepartments' => Department::count(),
             'totalAnnouncements' => Announcement::count(),
-            'publishedAnnouncements' => Announcement::where('status', Announcement::STATUS_PUBLISHED)->count(),
-            'draftAnnouncements' => Announcement::where('status', Announcement::STATUS_DRAFT)->count(),
+            // "Published" = publicly visible now (same scope as the public website).
+            'publishedAnnouncements' => Announcement::published()->count(),
+            'scheduledAnnouncements' => Announcement::scheduled()->count(),
+            'draftAnnouncements' => Announcement::draft()->count(),
             'recentAnnouncements' => Announcement::query()
                 ->with('department')
                 ->latest('updated_at')

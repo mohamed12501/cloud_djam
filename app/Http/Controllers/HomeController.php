@@ -27,6 +27,7 @@ class HomeController extends Controller
             'recentAnnouncements' => $recentAnnouncements,
             'departments' => $departments,
             'departmentCount' => Department::count(),
+            'publishedAnnouncementCount' => Announcement::published()->count(),
         ]);
     }
 }

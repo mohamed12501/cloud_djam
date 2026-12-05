@@ -42,6 +42,20 @@ class Announcement extends Model
             ->where('published_at', '<=', now());
     }
 
+    /**
+     * Published status but a future publication date: not yet visible publicly.
+     */
+    public function scopeScheduled(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_PUBLISHED)
+            ->where('published_at', '>', now());
+    }
+
+    public function scopeDraft(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_DRAFT);
+    }
+
     public function isScheduled(): bool
     {
         return $this->status === self::STATUS_PUBLISHED

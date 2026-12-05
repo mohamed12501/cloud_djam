@@ -43,8 +43,9 @@ All dynamic content is stored in MySQL and rendered server-side with Blade.
 
 | Route | Description |
 |---|---|
-| `/` | Hero, real department count, 3 most recent published announcements, 6-department preview, empty states |
+| `/` | Hero with live statistics (department count, public announcement count), 3 most recent published announcements, 6-department preview, empty states |
 | `/departments` | All departments with their number of *published* announcements, empty state |
+| `/departments/{id}` | Department detail: description and its published announcements (9 per page), empty state, 404 for unknown IDs |
 | `/announcements` | Published announcements, newest first, 9 per page, empty state |
 | `/announcements/{id}` | Announcement details. Drafts, scheduled (future) and missing IDs return a branded 404 |
 | `/health` | `{"status":"ok"}` for the Render health check (does not touch the database) |
@@ -57,8 +58,18 @@ All dynamic content is stored in MySQL and rendered server-side with Blade.
 | `GET /admin/login` | Login form (guest only; signed-in users are redirected to the dashboard) |
 | `POST /admin/login` | Session login with CSRF, validation, rate limit (5 attempts / minute) |
 | `POST /admin/logout` | Logout (POST only), invalidates the session |
-| `GET /admin` | Dashboard: total departments, total announcements, published, drafts, 5 most recently updated |
+| `GET /admin` | Dashboard, all counted live: total departments, total announcements, published (publicly visible now) + scheduled, drafts, 5 most recently updated |
 | `/admin/announcements` | List (10 per page), create, edit, delete (with a browser confirmation dialog) |
+| `/admin/departments` | List with total/public announcement counts (15 per page), create, edit, delete |
+
+Department rules:
+
+- `name` is required, 2–255 characters, with whitespace collapsed. It must be unique **case-insensitively** on both MySQL and PostgreSQL, and is also backed by a database unique index.
+- `description` is required, ≤ 5,000 characters. The slug is generated from the name.
+- A department that still has announcements **cannot be deleted**. The button is disabled, and the server refuses a forced request. Reassign or delete its announcements first.
+- Every public page reads departments from the database, so changes show up immediately.
+
+Statistics: every number on the homepage and dashboard comes from an Eloquent `count()`, with nothing hard-coded. "Published" uses the same `published()` scope as the public site, so scheduled and draft announcements are never counted as public.
 
 Announcement rules:
 
@@ -184,13 +195,13 @@ For live asset reloading during UI work, run `npm run dev` in a second terminal.
 
 ## 8. Safe seeding
 
-`php artisan db:seed` runs three seeders. All of them are **idempotent** and **never update or delete** existing rows:
+`php artisan db:seed` runs three seeders. All of them are **idempotent** and **never update or delete** existing rows. The sample-data seeders only run on an **empty** table, so administrator edits are never overwritten and deleted records never come back:
 
 | Seeder | Behaviour |
 |---|---|
 | `AdminUserSeeder` | Creates the admin from `config('djam.admin.*')` (`ADMIN_*` env vars) only if that email does not exist. Skips with a warning when `ADMIN_PASSWORD` is empty. Works with `config:cache`. |
-| `DepartmentSeeder` | `firstOrCreate` by slug for the 6 sample departments |
-| `AnnouncementSeeder` | `firstOrCreate` by slug for 8 sample announcements (7 published, 1 draft) |
+| `DepartmentSeeder` | Inserts the 6 sample departments **only if the `departments` table is empty** |
+| `AnnouncementSeeder` | Inserts 8 sample announcements (7 published, 1 draft) **only if the `announcements` table is empty** |
 
 Seed only the admin: `php artisan db:seed --class=Database\Seeders\AdminUserSeeder`.
 
@@ -208,7 +219,9 @@ One-time setup: `CREATE DATABASE djam_test CHARACTER SET utf8mb4 COLLATE utf8mb4
 ..\php84\php.exe artisan test
 ```
 
-Current result: **70 tests, 277 assertions, all passing**. These are Unit and Feature tests covering public pages, auth, admin CRUD, validation, visibility rules, relationships and seeders.
+Current result: **103 tests, 442 assertions, all passing**. These are Unit and Feature tests covering public pages, auth, announcement and department CRUD, validation, visibility rules, relationships, statistics and seeders.
+
+Browser tests (`tests/e2e/run.mjs`, `tests/e2e/departments.mjs`) need `playwright-core` and Microsoft Edge, plus a local server. See the header of each file.
 
 ## 10. Production environment variables (Render)
 
@@ -275,7 +288,7 @@ If the provider needs TLS verification, set `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca
 
 - **Not deployed**, and the Docker image has not been built locally (see §11).
 - The local runtime depends on the standalone PHP 8.4 in `..\php84`. XAMPP's PHP 8.2 cannot run the project.
-- There are no roles: every row in `users` is an administrator. Departments are seeded and read-only (there is no department CRUD UI).
+- There are no roles: every row in `users` is an administrator, and authorization is "logged in" (the `auth` middleware).
 - There is no rich-text editor. Announcement content is plain text with preserved line breaks.
 - `published_at` is a `TIMESTAMP`, so dates are limited to before 2038 (enforced by validation).
 - The `Instrument Sans` web font is not loaded. The system UI font is used as the fallback.

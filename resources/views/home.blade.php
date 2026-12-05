@@ -23,9 +23,9 @@
                     <p class="mt-1 text-sm text-slate-300">{{ \Illuminate\Support\Str::plural('Academic department', $departmentCount) }} serving diverse disciplines.</p>
                 </div>
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
-                    <p class="text-sm text-blue-200">Community</p>
-                    <p class="mt-3 text-3xl font-semibold">Open</p>
-                    <p class="mt-1 text-sm text-slate-300">Information and announcements accessible to everyone.</p>
+                    <p class="text-sm text-blue-200">Official Updates</p>
+                    <p class="mt-3 text-3xl font-semibold">{{ $publishedAnnouncementCount }}</p>
+                    <p class="mt-1 text-sm text-slate-300">{{ \Illuminate\Support\Str::plural('Published announcement', $publishedAnnouncementCount) }}, open to everyone.</p>
                 </div>
                 <div class="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur sm:col-span-2">
                     <p class="text-sm text-blue-200">Our Mission</p>
@@ -86,7 +86,7 @@
                 @forelse ($departments as $department)
                     <div class="rounded-2xl border border-slate-200 bg-slate-50 p-6">
                         <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-navy-900 text-sm font-semibold text-white">{{ strtoupper(substr($department->name, 0, 1)) }}</div>
-                        <h3 class="mt-4 text-lg font-semibold text-navy-900">{{ $department->name }}</h3>
+                        <h3 class="mt-4 text-lg font-semibold text-navy-900"><a href="{{ route('departments.show', $department) }}" class="hover:text-blue-600">{{ $department->name }}</a></h3>
                         <p class="mt-2 text-sm leading-6 text-slate-600">{{ \Illuminate\Support\Str::limit($department->description, 120) }}</p>
                     </div>
                 @empty

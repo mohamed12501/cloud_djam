@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Department;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -73,6 +74,32 @@ class DatabaseIntegrityTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame('Custom description', Department::where('slug', 'computer-science')->value('description'));
+        $this->assertSame(1, Department::count());
+    }
+
+    public function test_seeders_do_not_recreate_deleted_departments_or_announcements(): void
+    {
+        config(['djam.admin.password' => 'seed-password-123']);
+        $this->seed(DatabaseSeeder::class);
+
+        Department::where('slug', 'physics')->sole()->announcements()->delete();
+        Department::where('slug', 'physics')->delete();
+        Announcement::where('slug', 'library-digital-resources-maintenance-notice')->delete();
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertDatabaseMissing('departments', ['slug' => 'physics']);
+        $this->assertDatabaseMissing('announcements', ['slug' => 'library-digital-resources-maintenance-notice']);
+        $this->assertSame(5, Department::count());
+        $this->assertSame(6, Announcement::count());
+    }
+
+    public function test_department_names_are_unique_in_the_database(): void
+    {
+        Department::factory()->create(['name' => 'Unique Name']);
+
+        $this->expectException(UniqueConstraintViolationException::class);
+        Department::factory()->create(['name' => 'Unique Name', 'slug' => 'a-different-slug']);
     }
 
     public function test_admin_seeder_skips_without_password(): void

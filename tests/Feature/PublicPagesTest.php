@@ -64,6 +64,40 @@ class PublicPagesTest extends TestCase
         $this->get('/departments')->assertOk()->assertSee('No departments available');
     }
 
+    public function test_department_detail_page_shows_information_and_published_announcements(): void
+    {
+        $department = Department::factory()->create(['name' => 'Linguistics', 'description' => 'Languages and their structure.']);
+        Announcement::factory()->for($department)->create(['title' => 'Linguistics Seminar']);
+        Announcement::factory()->draft()->for($department)->create(['title' => 'Linguistics Draft']);
+        Announcement::factory()->create(['title' => 'Other Department Notice']);
+
+        $this->get('/departments')->assertSee(route('departments.show', $department));
+
+        $this->get(route('departments.show', $department))
+            ->assertOk()
+            ->assertSee('Linguistics')
+            ->assertSee('Languages and their structure.')
+            ->assertSee('Linguistics Seminar')
+            ->assertDontSee('Linguistics Draft')
+            ->assertDontSee('Other Department Notice')
+            ->assertSee(route('departments.index'));
+    }
+
+    public function test_department_detail_page_empty_state(): void
+    {
+        $department = Department::factory()->create();
+
+        $this->get(route('departments.show', $department))->assertOk()->assertSee('No announcements yet');
+    }
+
+    public function test_announcement_detail_links_to_its_department(): void
+    {
+        $department = Department::factory()->create();
+        $announcement = Announcement::factory()->for($department)->create();
+
+        $this->get(route('announcements.show', $announcement))->assertSee(route('departments.show', $department));
+    }
+
     public function test_announcements_index_lists_only_published_newest_first(): void
     {
         Announcement::factory()->create(['title' => 'Older Notice', 'published_at' => now()->subDays(5)]);

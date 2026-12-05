@@ -8,8 +8,18 @@ use Illuminate\Support\Str;
 
 class DepartmentSeeder extends Seeder
 {
+    /**
+     * Initial sample data only. Runs only while the departments table is empty, so it never
+     * overwrites administrator edits or re-creates departments an administrator deleted.
+     */
     public function run(): void
     {
+        if (Department::query()->exists()) {
+            $this->command?->info('Departments already exist. Skipping sample departments.');
+
+            return;
+        }
+
         $departments = [
             [
                 'name' => 'Computer Science',

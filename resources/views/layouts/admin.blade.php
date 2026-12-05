@@ -15,12 +15,13 @@
                         <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-sm font-bold">DU</span>
                         <div>
                             <p class="text-sm font-semibold uppercase tracking-wider text-blue-200">DJAM Admin</p>
-                            <p class="text-xs text-slate-300">Announcement Management</p>
+                            <p class="text-xs text-slate-300">Content Management</p>
                         </div>
                     </a>
                     <nav class="hidden items-center gap-1 md:flex" aria-label="Admin">
                         <a href="{{ route('admin.dashboard') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.dashboard') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">Dashboard</a>
                         <a href="{{ route('admin.announcements.index') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.announcements.*') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">Announcements</a>
+                        <a href="{{ route('admin.departments.index') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.departments.*') ? 'bg-white/10 text-white' : 'text-slate-300 hover:bg-white/10 hover:text-white' }}">Departments</a>
                         <a href="{{ route('home') }}" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/10 hover:text-white" target="_blank" rel="noopener">View Site</a>
                     </nav>
                 </div>
@@ -36,6 +37,7 @@
                 <nav class="flex flex-wrap gap-2" aria-label="Admin (mobile)">
                     <a href="{{ route('admin.dashboard') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.dashboard') ? 'bg-white/10 text-white' : 'text-slate-300' }}">Dashboard</a>
                     <a href="{{ route('admin.announcements.index') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.announcements.*') ? 'bg-white/10 text-white' : 'text-slate-300' }}">Announcements</a>
+                    <a href="{{ route('admin.departments.index') }}" class="rounded-lg px-3 py-2 text-sm font-medium {{ request()->routeIs('admin.departments.*') ? 'bg-white/10 text-white' : 'text-slate-300' }}">Departments</a>
                     <a href="{{ route('home') }}" target="_blank" rel="noopener" class="rounded-lg px-3 py-2 text-sm font-medium text-slate-300">View Site</a>
                 </nav>
             </div>
@@ -45,6 +47,12 @@
             @if (session('status'))
                 <div class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
                     {{ session('status') }}
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+                    {{ session('error') }}
                 </div>
             @endif
 
